@@ -1,0 +1,131 @@
+import { configureStore } from '@reduxjs/toolkit';
+import cartReducer from './cartSlice';
+
+export const store = configureStore({
+  reducer: {
+    cart: cartReducer,
+  },
+});
+
+import { createSlice } from '@reduxjs/toolkit';
+
+const cartSlice = createSlice({
+  name: 'cart',
+  initialState: {
+    items: [],
+  },
+  reducers: {
+    addToCart: (state, action) => {
+      const item = action.payload;
+      const existing = state.items.find(i => i.id === item.id);
+      if (existing) {
+        existing.quantity += 1;
+      } else {
+        state.items.push({ ...item, quantity: 1 });
+      }
+    },
+    removeFromCart: (state, action) => {
+      state.items = state.items.filter(i => i.id !== action.payload);
+    },
+    updateQuantity: (state, action) => {
+      const { id, quantity } = action.payload;
+      const item = state.items.find(i => i.id === id);
+      if (item && quantity > 0) item.quantity = quantity;
+    },
+  },
+});
+
+export const { addToCart, removeFromCart, updateQuantity } = cartSlice.actions;
+export default cartSlice.reducer;
+
+import React from 'react';
+import { Provider, useSelector, useDispatch } from 'react-redux';
+import { store } from './store';
+import { addToCart, removeFromCart, updateQuantity } from './cartSlice';
+
+const products = [
+  { id: 1, name: 'Laptop', price: 1200 },
+  { id: 2, name: 'Mouse', price: 25 },
+  { id: 3, name: 'Keyboard', price: 45 },
+];
+
+function ProductList() {
+  const dispatch = useDispatch();
+  return (
+    <div style={styles.section}>
+      <h2>Products</h2>
+      <div style={styles.grid}>
+        {products.map(p => (
+          <div key={p.id} style={styles.card}>
+            <h3>{p.name}</h3>
+            <p>${p.price}</p>
+            <button onClick={() => dispatch(addToCart(p))}>Add to Cart</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Cart() {
+  const { items } = useSelector(state => state.cart);
+  const dispatch = useDispatch();
+
+  return (
+    <div style={styles.section}>
+      <h2>Shopping Cart</h2>
+      {items.length === 0 && <p>No items in cart</p>}
+      {items.map(item => (
+        <div key={item.id} style={styles.cartItem}>
+          <span>{item.name} (${item.price})</span>
+          <input
+            type="number"
+            value={item.quantity}
+            min="1"
+            onChange={e =>
+              dispatch(updateQuantity({ id: item.id, quantity: Number(e.target.value) }))
+            }
+            style={styles.input}
+          />
+          <button onClick={() => dispatch(removeFromCart(item.id))}>Remove</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <Provider store={store}>
+      <div style={styles.container}>
+        <h1>My Shop</h1>
+        <ProductList />
+        <Cart />
+      </div>
+    </Provider>
+  );
+}
+
+// === Inline Styles ===
+const styles = {
+  container: { textAlign: 'center', padding: 20, fontFamily: 'Arial' },
+  section: { marginBottom: 30 },
+  grid: { display: 'flex', justifyContent: 'center', gap: '20px' },
+  card: {
+    border: '1px solid #ccc',
+    borderRadius: 8,
+    padding: 20,
+    width: 150,
+    backgroundColor: '#f9f9f9',
+  },
+  cartItem: {
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: '10px',
+    margin: '5px 0',
+  },
+  input: { width: 50, textAlign: 'center' },
+};
+
+export default App;
